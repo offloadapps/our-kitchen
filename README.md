@@ -12,3 +12,7 @@ The existing deployment uses an external Supabase project and a pinned Supabase 
 
 ## Handoff
 Read AGENTS.md, FEATURES.md, ARCHITECTURE.md, BACKUP.md, TESTING.md and CHANGELOG.md. Source is authoritative for actual behaviour; docs describe intent and known gaps. Start with a read-only audit. No live credentials or production data are needed for source review.
+
+## Audit-fix rollout
+
+Run node --test before deploying. For atomic shared writes, apply migrations/001_compare_and_write_kitchen_items.sql after supabase.sql and verify on a disposable project. The release remains compatible with the original schema during migration, with client-side conflict checks only until the new function is installed. Deploy the static assets together and verify a cold and warm reload. See TESTING.md and BACKUP.md.

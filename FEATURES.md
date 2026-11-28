@@ -8,3 +8,11 @@
 - Onboarding: six-step tutorial and help replay; offline use and shared sync. Mobile installation and reduced motion support.
 
 These are intended behaviours; verify actual code and edge cases. No guarantee of allergen safety. Flexible options are shared across dietary variants and manually verified.
+
+## Unreleased shopping and flexible choice refinements
+
+Editing a recipe shopping row records an amount in its displayed unit. Completing the shop credits up to the outstanding amount, earliest planned dates first. Remaining quantities stay on the list. A changed date range, completed shop or modified requirement resets the applicable recipe ticks and display overrides. Skipped items can be restored. Manual extras remain separate. Undo restores the last completion's credits and, where the same shop and requirements still apply, its row edits.
+
+Review a flexible choice when the options or attending dietary requirements change. Ingredients from stale or unreviewed flexible selections are omitted with a warning. The household still verifies individual products, substitutions and cross-contact manually.
+
+Recipe items aggregate across case and spacing differences and compatible metric units (g/kg and ml/l). Ingredient qualifiers stay part of their identity. Existing dated credits still use the original recipe units.

@@ -1,4 +1,36 @@
-const CACHE='kitchen-v2';
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html','./manifest.json','./icon.svg'])).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('kitchen-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{let u=new URL(e.request.url);if(e.request.method!=='GET'||(u.origin!==location.origin&&u.hostname!=='esm.sh'))return;e.respondWith((async()=>{let c=await caches.open(CACHE);try{let r=await fetch(e.request);if(r.ok||r.type==='opaque')await c.put(e.request,r.clone());return r}catch(err){return await c.match(e.request)||(e.request.mode==='navigate'?await c.match('./index.html'):null)||Response.error()}})())});
+const CACHE = 'kitchen-v3';
+const SHELL = ['./', './index.html', './kitchen-rules.mjs', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png'];
+const shellURLs = new Set(SHELL.map(path => new URL(path, self.registration.scope).href));
+
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)));
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => /^kitchen-v\d+$/.test(key) && key !== CACHE).map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', event => {
+  const {request} = event;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || (!shellURLs.has(url.origin + url.pathname) && url.hostname !== 'esm.sh')) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE).catch(() => null);
+    let response;
+    try {
+      response = await fetch(request);
+      if (response.ok || response.type === 'opaque') {
+        if (cache) await cache.put(request, response.clone()).catch(() => {});
+        return response;
+      }
+      if (response.status < 500 && response.status !== 429) return response;
+    } catch {}
+    const cached = cache && (await cache.match(request) ||
+      (request.mode === 'navigate' && await cache.match('./index.html')));
+    return cached || response || Response.error();
+  })());
+});
