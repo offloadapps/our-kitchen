@@ -1,12 +1,14 @@
 # Our Kitchen
 
-Lightweight local-first dinner planner. No build step or paid APIs.
+Private single-household dinner planner, mobile-first installable PWA. Plain HTML/CSS/JavaScript, no build step, no paid APIs required. Hosted at https://offloadapps.github.io/our-kitchen/.
 
-## Preview
-Enable GitHub Pages in Settings > Pages > Deploy from a branch > main > / (root). Open the published URL. On iOS use Safari > Share > Add to Home Screen. Android installation depends on browser support.
+## Run and deploy
+Serve the repository root over HTTP locally (e.g. python -m http.server 8000). GitHub Pages: Settings > Pages > Deploy from branch main, root. Install via Safari Add to Home Screen on iOS or supported Android browser. HTTPS is needed for production service workers.
 
-## Current limitations
-Data is stored in this browser only. Supabase authentication, household access policies and collaborative synchronisation are not implemented yet. Do not enter sensitive data on shared devices. Dietary requirements and adaptation choices are recorded but substitutions must be checked and applied manually. No automated allergen safety guarantee. Browser/device testing is pending.
+## Shared household setup
+Create a Supabase project, run supabase.sql once on a fresh database, create the household users in Authentication > Users and insert their UUIDs into kitchen_members using the example in the SQL. Configure the project URL and public publishable key in index.html. Never commit a service-role key, passwords, household data or database dumps. The public key is not a secret; RLS is the access boundary. All allowlisted users share one household. Verify policies and auth settings before use.
 
-## Recipe format
-One ingredient per line: quantity | unit | ingredient | optional alternative. Use consistent units and ingredient names for consolidation.
+The existing deployment uses an external Supabase project and a pinned Supabase JS CDN import. Local browser mode and shared offline cache are not backups.
+
+## Handoff
+Read AGENTS.md, FEATURES.md, ARCHITECTURE.md, BACKUP.md, TESTING.md and CHANGELOG.md. Source is authoritative for actual behaviour; docs describe intent and known gaps. Start with a read-only audit. No live credentials or production data are needed for source review.
