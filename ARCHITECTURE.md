@@ -1,0 +1,9 @@
+# Architecture
+
+index.html contains UI, CSS, state, event delegation and Supabase integration. manifest.json and icon.svg provide PWA metadata; sw.js caches shell and CDN requests, network-first. No build step. Supabase JS imported from esm.sh pinned to 2.49.4.
+
+State: people, recipes, days, extras, checks, shop, start, count. Recipes store ingredient strings as quantity | unit | name, newline separated, plus variants and flex groups. Days store attendance, guests, recipe ID (custom: prefix for custom meals), and flexible selection snapshots. Draft range and draftDays are in-memory Planner edits. Calendar writes directly. Shopping aggregates outstanding requirements by ingredient/unit and purchase credits per date/recipe/key. checks also stores pantry, aisle assignments, ordering, overrides and undo metadata.
+
+Supabase: kitchen_members allowlist and kitchen_items(kind,item_id,value JSONB) primary key. RLS permits authenticated allowlisted members to read/insert/update all household records. No multi-household isolation. Flatten state into individual records; tombstones use {__deleted:true}; pending queue and remote map merge, local cache, realtime subscription. Same-record concurrent edits can conflict. No production verification implied. SQL is fresh-install oriented, not an idempotent migration framework.
+
+Audit risks: stale remote refresh during editing, conflict handling, offline retry and service-worker update lifecycle; dietary variants and flex safety; shopping override quantity is display-only while purchase credits use underlying requirements; hidden overrides may persist when range reused; reorder across aisles, drag on touch, undo interaction, orphaned records, escaping and accessibility. Keep schema backward compatible. External dependencies: GitHub Pages settings, Supabase project/auth/data, CDN availability.
