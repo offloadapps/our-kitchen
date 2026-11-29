@@ -16,3 +16,10 @@ Editing a recipe shopping row records an amount in its displayed unit. Completin
 Review a flexible choice when the options or attending dietary requirements change. Ingredients from stale or unreviewed flexible selections are omitted with a warning. The household still verifies individual products, substitutions and cross-contact manually.
 
 Recipe items aggregate across case and spacing differences and compatible metric units (g/kg and ml/l). Ingredient qualifiers stay part of their identity. Existing dated credits still use the original recipe units.
+
+
+## Multi-household beta
+
+- One public signup link lets testers create a username and password and start an empty private kitchen without email.
+- An account belongs to one kitchen. A kitchen owner can create and revoke pending one-time invitations in **People with access** and share links themselves. Invitations expire in seven days. Joining a shared kitchen never adds a meal attendee automatically.
+- The beta operator can pause creation of new kitchens. Existing members can sign in and valid household invitations can still be accepted.

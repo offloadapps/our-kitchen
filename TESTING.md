@@ -17,3 +17,8 @@ Automated test coverage has not been established. Add isolated tests for pure fu
 Run node --test from the repository root. The suite covers dietary aliases and variant selection, flexible ingredient review, purchase allocation and tick identity, shared record rebasing, and positive quantity validation. No package installation is required.
 
 For browser checks, serve the app over HTTP with a disposable profile and mock the shared transport or point a separate test checkout at a disposable Supabase project. Existing production credentials must never be used. For PostgreSQL integration, apply supabase.sql and then migrations/001_compare_and_write_kitchen_items.sql to a fresh test project. Verify membership grants, concurrent stale batch rejection and all-or-nothing writes, reconnect and conflict review, plus backup and restore before any production migration.
+
+
+## Household beta tests
+
+Run psql -X -f tests/private-households.sql against an empty disposable PostgreSQL cluster. The test creates stub Auth roles, applies the baseline and migrations, and checks legacy data continuity, signup permissions, invitation redemption, household isolation and atomic writes. For staging, also confirm that username accounts can be created with no mail configuration and verify that two signed-in browser profiles receive Realtime updates only for their own household.

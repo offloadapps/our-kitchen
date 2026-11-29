@@ -1,5 +1,5 @@
-const CACHE = 'kitchen-v3';
-const SHELL = ['./', './index.html', './kitchen-rules.mjs', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png'];
+const CACHE = 'kitchen-v5';
+const SHELL = ['./', './index.html', './kitchen-rules.mjs', './kitchen-access.mjs', './kitchen-account.mjs', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png'];
 const shellURLs = new Set(SHELL.map(path => new URL(path, self.registration.scope).href));
 
 self.addEventListener('install', event => {
@@ -24,7 +24,7 @@ self.addEventListener('fetch', event => {
     try {
       response = await fetch(request);
       if (response.ok || response.type === 'opaque') {
-        if (cache) await cache.put(request, response.clone()).catch(() => {});
+        if (cache && (url.origin !== location.origin || !url.search)) await cache.put(request, response.clone()).catch(() => {});
         return response;
       }
       if (response.status < 500 && response.status !== 429) return response;

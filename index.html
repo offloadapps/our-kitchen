@@ -38,6 +38,8 @@ nav button{color:var(--muted)}
 input[type=checkbox]{border-color:#6b7b6a}
 </style><header class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M8 25h32c-2 10-8 15-16 15S10 35 8 25ZM16 43h16M24 23c-2-8 2-15 11-17 1 8-3 13-11 17ZM23 22C15 22 11 17 12 10c7 0 12 4 11 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><h1>Our Kitchen</h1></div><button id="tour-help" type="button" aria-label="Replay tutorial" title="Replay tutorial">?</button></header><p id="status" class="muted" role="status">Local mode</p><p id="invalid-records" class="muted" role="status" hidden></p><main id="app"></main><nav id="nav"></nav><script type="module">
 import {positive, needs, variant, flexNeedsReview, requirementSignature, same, rebase, allocatePurchase, canonicalIngredient} from "./kitchen-rules.mjs";
+import {kitchenAccess} from "./kitchen-access.mjs";
+import {signInAddress} from "./kitchen-account.mjs";
 const $=s=>document.querySelector(s), id=()=>crypto.randomUUID(), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), today=()=>{let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}, date=(s,i)=>{let d=new Date(s+'T12:00:00');d.setDate(d.getDate()+i);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function readStored(key){try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}}
 let data,tab='Planner',editing=null;
@@ -263,6 +265,19 @@ if(tab==='Household'){let p=data.people.find(p=>p.id===editingPerson)||{name:'',
 if(tab==='Cookbook'&&viewing&&data.recipes.some(r=>r.id===viewing)){h=cookingView(data.recipes.find(r=>r.id===viewing))}else if(tab==='Cookbook'){let r=data.recipes.find(r=>r.id===editing)||{name:'',servings:Math.max(1,data.people.length),ingredients:'',instructions:''};h='<div class="page-heading"><h2>Cookbook</h2></div><div class="row cookbook-tools"><input id="recipe-search" aria-label="Search recipes" placeholder="Search your recipes" value="'+esc(cookbookQuery)+'"><button class="primary" data-new-recipe>+ New</button></div><div class="row cookbook-filters"><button data-favourites aria-pressed="'+favouritesOnly+'">'+(favouritesOnly?'★ Favourites':'☆ Favourites')+'</button></div><form id="recipe" '+(editing===null?'hidden':'')+'><label>Recipe name '+field('name',r.name)+'</label><label>Base servings <input name="servings" type="number" required min="1" value="'+esc(r.servings)+'"></label><datalist id="units"><option value="g"><option value="kg"><option value="ml"><option value="l"><option value="tsp"><option value="tbsp"><option value="each"><option value="tin"><option value="pack"></datalist>'+ingredientEditor('ingredients','Standard ingredients',r.ingredients)+'<div id="flex-groups">'+(r.flex||[]).map(flexEditor).join('')+'</div><button type="button" data-add-flex>+ Flexible ingredient</button><label><input type="checkbox" name="natural" '+(r.natural==='on'?'checked':'')+'> Standard recipe is verified gluten-free AND dairy-free</label><details '+(r.gf||r.df||r.gfdf?'open':'')+'><summary>Dietary variations (optional)</summary><p class="muted">Copy standard ingredients, change only what is needed, and verify every ingredient in the variation.</p>'+[['gf','Gluten-free'],['df','Dairy-free'],['gfdf','Gluten-free & dairy-free']].map(([k,label])=>ingredientEditor(k,label,r[k])).join('')+'</details><input type="hidden" name="instructions" value="'+esc(r.instructions)+'"><button class="primary">Save recipe</button><button type="button" data-cancel-recipe>Cancel</button></form>'+data.recipes.slice().sort((a,b)=>Number(!!b.favourite)-Number(!!a.favourite)||a.name.localeCompare(b.name)).map(r=>'<article class="recipe-card" data-recipe-card="'+esc(r.name)+'" data-favourite="'+(r.favourite?'yes':'no')+'"><div class="recipe-title"><strong>'+esc(r.name)+'</strong><button class="favourite" data-favourite-recipe="'+esc(r.id)+'" aria-label="'+(r.favourite?'Remove favourite':'Add favourite')+'" aria-pressed="'+!!r.favourite+'">'+(r.favourite?'★':'☆')+'</button></div><p class="muted">'+esc(r.servings)+' servings'+'</p><div class="row recipe-actions"><button data-view="'+esc(r.id)+'">View recipe</button><details class="overflow-actions"><summary aria-label="Recipe actions">⋯</summary><button data-edit="'+esc(r.id)+'">Edit</button><button data-delete-recipe="'+esc(r.id)+'">Remove</button></details></div></article>').join('')+'<p id="recipe-empty" class="muted" hidden>No matching recipes.</p>'}
 if(tab==='Shopping'){let {items,warnings,outstanding}=shoppingRequirements();h='<div class="page-heading"><h2>Shopping</h2><button data-shop-mode aria-pressed="'+shopEditing+'">'+(shopEditing?'Done':'Edit list')+'</button></div><p class="muted">'+esc(new Date(data.start+'T12:00:00').toLocaleDateString('en-GB'))+' to '+esc(new Date(date(data.start,data.count-1)+'T12:00:00').toLocaleDateString('en-GB'))+'</p><p class="muted">Recipe quantities are scaled using selected variations. Verify packaged ingredients and cross-contact.</p>'+warnings.map(w=>'<p role="alert" style="color:#a12620">'+esc(w)+'</p>').join('')+'<form id="extra" class="row"><input name="name" required aria-label="Add a shopping item" placeholder="Add anything…"><button class="primary">Add</button></form>'+shoppingSections(items,outstanding)+'<details class="staples" '+(pantryOpen?'open':'')+'><summary>Pantry staples</summary><div class="row staple-tools"><input id="staple-search" aria-label="Search staples" placeholder="Search staples" value="'+esc(stapleQuery)+'"><button type="button" data-manage-staples>'+(manageStaples?'Done':'Manage')+'</button></div><form id="pantry" class="row"><input name="name" required aria-label="Add a pantry staple" placeholder="Add a staple"><button class="primary">Save</button></form>'+Object.entries(savedStaples()).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>{let n=typeof v==='string'?v:k.slice(7),added=stapleOnList(n);return '<div class="staple-row" data-staple-name="'+esc(n.toLowerCase())+'" '+(n.toLowerCase().includes(stapleQuery.toLowerCase())?'':'hidden')+'><span>'+esc(n)+'</span><button type="button" data-staple-shop="'+esc(k)+'" aria-label="Add '+esc(n)+' to shopping list" '+(added?'disabled':'')+'>'+(added?'✓':'+')+'</button>'+(manageStaples?'<button type="button" data-pantry-remove="'+esc(k)+'" aria-label="Remove '+esc(n)+'">×</button>':'')+'</div>'}).join('')+'</details>'}
 let app=$('#app'),oldWidth=app.querySelector('.progress-track i')?.style.width;app.innerHTML=h;app.dataset.tab=tab;if(lastRenderedTab!==tab){if(!matchMedia('(prefers-reduced-motion: reduce)').matches)app.animate?.([{opacity:.65},{opacity:1}],{duration:180});lastRenderedTab=tab}let bar=app.querySelector('.progress-track i');if(bar&&oldWidth&&!matchMedia('(prefers-reduced-motion: reduce)').matches)bar.animate([{width:oldWidth},{width:bar.style.width}],{duration:220});if(monthDirection&&!matchMedia('(prefers-reduced-motion: reduce)').matches){app.querySelector('.calendar-grid')?.animate([{opacity:.4,transform:'translateX('+monthDirection*10+'px)'},{opacity:1,transform:'none'}],{duration:180});monthDirection=0}if(tab==='Cookbook')filterRecipes();
+ if(tab==='Household'&&accountId&&householdId){
+   const button=document.createElement('button');
+   button.type='button';button.textContent='People with access';
+   button.addEventListener('click',()=>void access.open());
+   const heading=app.querySelector('.page-heading');
+   heading?.append(button);
+   if(householdName&&heading){
+     const name=document.createElement('p');
+     name.className='muted';
+     name.textContent=householdName;
+     heading.after(name);
+   }
+ }
  if(shopOptionsOpen&&app.querySelector('details.shop-actions'))app.querySelector('details.shop-actions').open=true;
  if(focusAttr&&!focused.isConnected){
    const area=focusRowValue?[...app.querySelectorAll('['+focusRowAttribute+']')].find(el=>el.getAttribute(focusRowAttribute)===focusRowValue):document;
@@ -288,6 +303,7 @@ function startShared(){
   return sharedBoot??=shellReady.then(sharedSDK).then(({createClient})=>{
     db=createClient('https://mrhlgdbqhqikomakxgkh.supabase.co','sb_publishable_lcw3pimGlVuT_Mky5rVylA_LHZYxLGu');
     db.auth.onAuthStateChange((event,session)=>setTimeout(()=>switchSession(event,session),0));
+    void access.refreshBeta().catch(()=>{});
     return true;
   }).catch(()=>{
     sharedBoot=null;
@@ -342,14 +358,38 @@ function apply(records){
 }
 function report(t){let el=document.querySelector('#status');el.textContent=t;el.classList.toggle('syncing',/saving|connecting|retrying/i.test(t))}
 
-let accountId=null,pending=new Map(),pendingBase=new Map(),remote=new Map(),ready=false,retryTimer=null;
-let reconnecting=null,deferredRefresh=false,storageFailed=false,conflicts=[],atomicWrites=true;
-const cacheKey=()=> 'kitchen-shared-v2:'+accountId;
+let accountId=null,householdId=null,householdName='',pending=new Map(),pendingBase=new Map(),remote=new Map(),ready=false,retryTimer=null;
+let reconnecting=null,deferredRefresh=false,storageFailed=false,conflicts=[];
+const legacyKey=()=> 'kitchen-shared-v2:'+accountId;
+const cachePointer=()=> 'kitchen-shared-household:'+accountId;
+const cacheKey=()=> 'kitchen-shared-v3:'+accountId+':'+householdId;
+const validHousehold=id=>typeof id==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
+
+function loadSharedCache(cache){
+ if(!Array.isArray(cache?.remote)||!Array.isArray(cache?.pending))return;
+ try{
+   const savedRemote=new Map(cache.remote);
+   const savedPending=new Map(cache.pending);
+   const savedBase=new Map(cache.pendingBase||cache.pending.map(([key])=>[key,savedRemote.get(key)??null]));
+   remote=savedRemote;pending=savedPending;pendingBase=savedBase;
+   ready=true;
+   applyShared();
+ }catch{}
+}
+
+function clearSharedCache(){
+ try{
+   if(householdId)localStorage.removeItem(cacheKey());
+   localStorage.removeItem(cachePointer());
+   localStorage.removeItem(legacyKey());
+ }catch{}
+}
 
 function persistShared(){
- if(!accountId||!ready)return;
+ if(!accountId||!householdId||!ready)return;
  try{
    localStorage.setItem(cacheKey(),JSON.stringify({remote:[...remote],pending:[...pending],pendingBase:[...pendingBase]}));
+   localStorage.setItem(cachePointer(),JSON.stringify(householdId));
    storageFailed=false;
  }catch{storageFailed=true}
 }
@@ -381,7 +421,7 @@ function safeRender(){
 
 function receiveChange(event,map){
  const row=event.new?.kind?event.new:event.old;
- if(typeof row?.kind!=='string'||typeof row.item_id!=='string')return;
+ if(row?.household_id!==householdId||typeof row.kind!=='string'||typeof row.item_id!=='string')return;
  map.set(row.kind+'|'+row.item_id,event.eventType==='DELETE'||row.value?.__deleted===true?null:row.value);
 }
 
@@ -389,37 +429,52 @@ async function connect(){
  const g=++generation;
  connected=false;
  clearTimeout(retryTimer);
- if(!ready){
-   const cache=readStored(cacheKey());
-   if(Array.isArray(cache?.remote)&&Array.isArray(cache?.pending))try{
-     remote=new Map(cache.remote);
-     pending=new Map(cache.pending);
-     pendingBase=new Map(cache.pendingBase||cache.pending.map(([key])=>[key,remote.get(key)??null]));
-     ready=true;
-     applyShared();
-   }catch{}
+ if(!ready&&!householdId){
+   const cachedHousehold=readStored(cachePointer());
+   if(validHousehold(cachedHousehold)){
+     householdId=cachedHousehold;
+     loadSharedCache(readStored(cacheKey()));
+   }
  }
  try{
-   const {data:member,error:membershipError}=await db.from('kitchen_members').select('user_id').maybeSingle();
+   const {data:member,error:membershipError}=await db.from('kitchen_members')
+     .select('household_id,role,kitchen_households(name,is_legacy)').eq('user_id',accountId).maybeSingle();
    if(g!==generation)return;
    if(membershipError)throw membershipError;
+   access.setMembership(member);
+   householdName=member?.kitchen_households?.name||'';
    if(!member){
      ready=false;
      if(channel){const old=channel;channel=null;void db.removeChannel(old)}
-     try{localStorage.removeItem(cacheKey())}catch{}
-     pending.clear();pendingBase.clear();remote.clear();
+     clearSharedCache();
+     householdId=null;
+     pending.clear();pendingBase.clear();remote.clear();baseline.clear();
      resetView();
      $('#app').replaceChildren();$('#nav').replaceChildren();$('#invalid-records').hidden=true;
-     report('Account awaiting household approval');
+     report('Signed in');
      return;
    }
+   if(householdId!==member.household_id){
+     if(householdId){
+       clearSharedCache();
+       resetView();
+       remote=new Map();pending=new Map();pendingBase=new Map();baseline=new Map();
+       ready=false;
+       $('#app').hidden=$('#nav').hidden=true;
+     }
+     householdId=member.household_id;
+     loadSharedCache(readStored(cacheKey())||(member.kitchen_households?.is_legacy?readStored(legacyKey()):null));
+   }
+   const activeHousehold=householdId;
    if(channel){const previous=channel;channel=null;await db.removeChannel(previous)}
    if(g!==generation)return;
    const snapshot=new Map(), buffered=[];
    let loading=true, subscribed=false;
    const linked=new Promise(resolve=>{
      const timeout=setTimeout(()=>resolve(false),3500);
-     channel=db.channel('kitchen').on('postgres_changes',{event:'*',schema:'public',table:'kitchen_items'},event=>{
+     channel=db.channel('kitchen:'+activeHousehold).on('postgres_changes',{
+       event:'*',schema:'public',table:'kitchen_items',filter:'household_id=eq.'+activeHousehold,
+     },event=>{
        if(g!==generation)return;
        if(loading)buffered.push(event);
        else{receiveChange(event,remote);persistShared();safeRefresh()}
@@ -442,8 +497,8 @@ async function connect(){
    const pageSize=250;
    let offset=0;
    for(;;){
-     const {data:rows,error}=await db.from('kitchen_items').select('kind,item_id,value')
-       .order('kind').order('item_id').range(offset,offset+pageSize-1);
+     const {data:rows,error}=await db.from('kitchen_items').select('household_id,kind,item_id,value')
+       .eq('household_id',activeHousehold).order('kind').order('item_id').range(offset,offset+pageSize-1);
      if(g!==generation)return;
      if(error)throw error;
      if(!rows.length)break;
@@ -452,7 +507,9 @@ async function connect(){
    }
    for(const event of buffered)receiveChange(event,snapshot);
    remote=snapshot;loading=false;ready=true;connected=true;
-   safeRefresh();persistShared();syncStatus(live?'Connected':'Connected · Live updates retrying');
+   safeRefresh();persistShared();
+   if(!storageFailed)try{localStorage.removeItem(legacyKey())}catch{}
+   syncStatus(live?'Connected':'Connected · Live updates retrying');
    if(!live)scheduleRetry();
    void flushPending();
  }catch{
@@ -483,16 +540,9 @@ function reconnect(){
 }
 
 async function writeBatch(rows){
- if(atomicWrites){
-   const {data:written,error}=await db.rpc('compare_and_write_kitchen_items',{changes:rows});
-   if(!error)return written===true;
-   if(error.code!=='PGRST202')throw error;
-   // Allow the app to run while an older deployment is awaiting its SQL migration.
-   atomicWrites=false;
- }
- const {error}=await db.from('kitchen_items').upsert(rows.map(({expected,...row})=>row));
+ const {data:written,error}=await db.rpc('compare_and_write_kitchen_items',{changes:rows,target_household:householdId});
  if(error)throw error;
- return true;
+ return written===true;
 }
 
 function flushPending(){
@@ -574,12 +624,23 @@ window.addEventListener('online',()=>{if(accountId)void reconnect();else if(!db)
 window.addEventListener('offline',()=>{if(accountId){connected=false;syncStatus('Offline: saved on device')}});
 
 const auth=document.createElement('section');
-auth.innerHTML='<details class="shared-sign-in"><summary>Shared household sign-in</summary><form id="login"><label>Email <input id="auth-email" type="email" autocomplete="username" required></label><label>Password <input id="auth-password" type="password" autocomplete="current-password" required></label><button class="primary">Sign in</button></form></details><button id="logout" hidden>Sign out</button><div id="sync-conflict" hidden><button id="keep-device-edits">Keep device edits</button><button id="use-shared-copy">Use shared copy</button></div>';
+auth.innerHTML='<details class="shared-sign-in"><summary>Shared household sign-in</summary><form id="login"><label>Username or email <input id="auth-email" autocomplete="username" autocapitalize="none" spellcheck="false" required></label><label>Password <input id="auth-password" type="password" autocomplete="current-password" required></label><button class="primary">Sign in</button></form></details><button id="logout" hidden>Sign out</button><div id="sync-conflict" hidden><button id="keep-device-edits">Keep device edits</button><button id="use-shared-copy">Use shared copy</button></div>';
 $('#invalid-records').after(auth);
+const access=kitchenAccess({
+ anchor:auth,
+ getClient:async()=>{
+   if(!await startShared())throw new Error('Shared sign-in is unavailable. Check your connection and try again.');
+   return db;
+ },
+ householdChanged:async()=>{
+   if(reconnecting)await reconnecting;
+   if(accountId)await reconnect();
+ },
+});
 $('#login').addEventListener('submit',async event=>{
  event.preventDefault();event.stopPropagation();
  if(!await startShared())return;
- const {error}=await db.auth.signInWithPassword({email:$('#auth-email').value,password:$('#auth-password').value});
+ const {error}=await db.auth.signInWithPassword({email:signInAddress($('#auth-email').value),password:$('#auth-password').value});
  if(error)report(error.message);
 });
 $('#logout').onclick=async()=>{
@@ -618,12 +679,14 @@ async function switchSession(event,session){
  const oldChannel=channel;
  channel=null;
  if(oldChannel)void db.removeChannel(oldChannel);
- if(accountId)try{localStorage.removeItem(cacheKey())}catch{}
+ if(accountId)clearSharedCache();
  clearTimeout(retryTimer);
- connected=false;ready=false;reconnecting=null;storageFailed=false;atomicWrites=true;
+ connected=false;ready=false;reconnecting=null;storageFailed=false;householdId=null;householdName='';
  remote=new Map();pending=new Map();pendingBase=new Map();baseline=new Map();conflicts=[];
  resetView();
  accountId=next;
+ access.setSession(session?.user??null);
+ if(!next)void access.refreshBeta().catch(()=>{});
  $('.shared-sign-in').open=false;
  $('.shared-sign-in').hidden=!!next;
  $('#logout').hidden=!next;$('#sync-conflict').hidden=true;

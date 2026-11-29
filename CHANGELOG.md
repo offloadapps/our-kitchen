@@ -17,3 +17,8 @@ Recent changes passed JavaScript syntax checks only; live mobile, drag, sync and
 - Keep Planner date drafts on the active tab, show pending attendance changes, and retain past meal names when deleting a recipe.
 - Preserve forms through refresh, clear shared runtime and cache on sign-out, page shared snapshots and rebase known disjoint edits. Add an optional atomic write migration for stale snapshots.
 - Start local mode independently of the network SDK. Add installation icons, tighter service-worker caching, focus retention and mobile shopping fixes.
+
+
+## Unreleased household beta
+
+- Added public account and kitchen setup, private household boundaries, owner-issued join links, and an operator switch for new kitchens. Existing records and memberships migrate to one legacy kitchen.

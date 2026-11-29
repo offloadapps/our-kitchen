@@ -7,3 +7,6 @@ Use Supabase dashboard backup facilities where available or an authorised databa
 In-app export/import is not implemented or verified. Recommended future work: versioned JSON household export, validation, preview and explicit confirmation, safe merge/replace, no auth secrets. Browser offline cache is not a durable backup.
 
 Before a release with SQL changes, create and verify a current backup, then rehearse the migration and restore in a separate project. Run the baseline schema only on a fresh database, then run each numbered migration in order. The first migration adds a function and grants without rewriting household records. Verify the function and permissions after restoring.
+
+
+After migration 002, include kitchen_households and kitchen_private.beta_settings in the recovery plan, as well as kitchen_members and kitchen_items. Preserve household IDs and reconnect membership and operator IDs to restored Auth accounts. Pending invitations can be reissued after a restore.
