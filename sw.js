@@ -1,4 +1,4 @@
-const CACHE = 'kitchen-v5';
+const CACHE = 'kitchen-v6';
 const SHELL = ['./', './index.html', './kitchen-rules.mjs', './kitchen-access.mjs', './kitchen-account.mjs', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png'];
 const shellURLs = new Set(SHELL.map(path => new URL(path, self.registration.scope).href));
 

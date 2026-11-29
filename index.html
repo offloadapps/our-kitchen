@@ -36,6 +36,7 @@ body{padding-left:16px;padding-right:16px}.page-heading{padding:16px 0 12px}.pag
 .shopping-row .shop-qty{white-space:normal;overflow-wrap:anywhere;flex:0 1 auto;max-width:45%;text-align:right}
 nav button{color:var(--muted)}
 input[type=checkbox]{border-color:#6b7b6a}
+.meal-unavailable{margin-top:16px;padding-top:4px}.meal-unavailable h3{margin:8px 0}.meal-unavailable .meal-option{padding:10px 14px;min-height:44px;color:var(--muted)}
 </style><header class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M8 25h32c-2 10-8 15-16 15S10 35 8 25ZM16 43h16M24 23c-2-8 2-15 11-17 1 8-3 13-11 17ZM23 22C15 22 11 17 12 10c7 0 12 4 11 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><h1>Our Kitchen</h1></div><button id="tour-help" type="button" aria-label="Replay tutorial" title="Replay tutorial">?</button></header><p id="status" class="muted" role="status">Local mode</p><p id="invalid-records" class="muted" role="status" hidden></p><main id="app"></main><nav id="nav"></nav><script type="module">
 import {positive, needs, variant, flexNeedsReview, requirementSignature, same, rebase, allocatePurchase, canonicalIngredient} from "./kitchen-rules.mjs";
 import {kitchenAccess} from "./kitchen-access.mjs";
@@ -249,7 +250,35 @@ function dayDraft(d){return (tab==='Planner'?draftDays.get(d):null)||data.days[d
 function buzz(){try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches)navigator.vibrate?.(12)}catch{}}
 function openMealPicker(d){mealPickerDay=d;mealPickerFilter=false;let dlg=document.querySelector('#meal-picker');if(!dlg){dlg=document.createElement('dialog');dlg.id='meal-picker';dlg.className='bottom-sheet';dlg.setAttribute('aria-label','Choose meal');document.body.append(dlg)}dlg.innerHTML='<div class="sheet-head"><h2>Choose meal</h2><button data-sheet-close aria-label="Close">×</button></div><p class="muted">'+esc(new Date(d+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'}))+'</p><input id="meal-search" type="search" placeholder="Search recipes" aria-label="Search recipes"><button data-meal-favourites aria-pressed="false">Favourites</button><div id="meal-options"></div>';drawMealOptions();dlg.showModal()}
 document.addEventListener('input',e=>{if(e.target.id==='staple-search'){stapleQuery=e.target.value;for(let row of document.querySelectorAll('[data-staple-name]'))row.hidden=!row.dataset.stapleName.includes(stapleQuery.toLowerCase())}});
-function drawMealOptions(){let d=mealPickerDay,a=dayDraft(d),q=document.querySelector('#meal-search').value.toLowerCase(),rs=data.recipes.filter(r=>r.name.toLowerCase().includes(q)&&(!mealPickerFilter||r.favourite)&&(r.id===a.recipe||mealStatus(r,a)!=='Missing compatible variation')).sort((a,b)=>compareMealHistory(a,b,d));document.querySelector('#meal-options').innerHTML='<details class="custom-meals"><summary>+ Custom meal</summary><div class="custom-choices">'+[...new Set(['Takeaway','Eating out','On holiday','Leftovers','No meal needed',customMealName(a.recipe)].filter(Boolean))].map(n=>'<button type="button" data-pick-meal="'+esc('custom:'+n)+'">'+esc(n)+(a.recipe==='custom:'+n?' ✓':'')+'</button>').join('')+'</div><div class="row"><input id="custom-meal-name" maxlength="80" placeholder="Your own meal or plan" aria-label="Custom meal name"><button type="button" data-custom-meal>Add</button></div></details>'+rs.map(r=>'<button class="meal-option" data-pick-meal="'+esc(r.id)+'" '+(mealStatus(r,a)==='Missing compatible variation'?'disabled':'')+'><span><strong>'+esc(r.name)+'</strong><small>'+esc(mealHistory(r.id,d))+'</small></span><span aria-hidden="true">'+(r.id===a.recipe?'✓':'›')+'</span></button>').join('')+(!rs.length?'<p class="muted">No matching compatible recipes.</p>':'')+(a.recipe?'<button class="clear-meal" data-pick-meal="">Clear meal</button>':'')}
+function drawMealOptions(){
+ const day=mealPickerDay, attendance=dayDraft(day);
+ const {diet,portion}=groups(attendance)[0];
+ const search=$('#meal-search').value.trim().toLowerCase();
+ const matches=data.recipes.filter(recipe=>recipe.name.toLowerCase().includes(search)
+   &&(!mealPickerFilter||recipe.favourite)).sort((a,b)=>compareMealHistory(a,b,day));
+ const available=[], unavailable=[];
+ for(const recipe of matches){
+   if(portion>0&&!variant(recipe,diet))unavailable.push(recipe);
+   else available.push(recipe);
+ }
+ const customMeals=[...new Set(['Takeaway','Eating out','On holiday','Leftovers','No meal needed',
+   customMealName(attendance.recipe)].filter(Boolean))];
+ const customChoices=customMeals.map(name=>'<button type="button" data-pick-meal="'+esc('custom:'+name)+'">'
+   +esc(name)+(attendance.recipe==='custom:'+name?' ✓':'')+'</button>').join('');
+ const mealButtons=available.map(recipe=>'<button class="meal-option" data-pick-meal="'+esc(recipe.id)
+   +'"><span><strong>'+esc(recipe.name)+'</strong><small>'+esc(mealHistory(recipe.id,day))
+   +'</small></span><span aria-hidden="true">'+(recipe.id===attendance.recipe?'✓':'›')+'</span></button>').join('');
+ const missing=unavailable.length?'<div class="meal-unavailable"><h3>Unavailable for this meal</h3>'
+   +'<p class="muted">For the people eating on this date, add a '+esc(diet.join(' and '))
+   +' version in Cookbook to make these recipes selectable.</p>'
+   +unavailable.map(recipe=>'<div class="meal-option"><strong>'+esc(recipe.name)
+     +(recipe.id===attendance.recipe?' · Planned':'')+'</strong></div>').join('')+'</div>':'';
+ $('#meal-options').innerHTML='<details class="custom-meals"><summary>+ Custom meal</summary>'
+   +'<div class="custom-choices">'+customChoices+'</div><div class="row"><input id="custom-meal-name" maxlength="80"'
+   +' placeholder="Your own meal or plan" aria-label="Custom meal name"><button type="button" data-custom-meal>Add</button></div></details>'
+   +mealButtons+missing+(!matches.length?'<p class="muted">No matching recipes.</p>':'')
+   +(attendance.recipe?'<button class="clear-meal" data-pick-meal="">Clear meal</button>':'');
+}
 function plannerProgress(dates){let n=dates.filter(d=>plannedMeal(dayDraft(d).recipe)).length;return '<section class="planner-progress"><div class="progress-head"><strong>'+n+' of '+dates.length+' meals selected</strong><span>'+Math.round(n/dates.length*100)+'%</span></div><div class="progress-track" role="progressbar" aria-label="Meals selected" aria-valuenow="'+n+'" aria-valuemax="'+dates.length+'"><i style="width:'+n/dates.length*100+'%"></i></div><div class="day-shortcuts">'+dates.map(d=>'<button data-jump-day="'+d+'" class="'+(dayDraft(d).recipe?'filled':'')+'" aria-label="'+esc(d+(dayDraft(d).recipe?', meal selected':''))+'">'+Number(d.slice(-2))+'</button>').join('')+'</div></section>'}
 function render(){
  const focused=document.activeElement;
